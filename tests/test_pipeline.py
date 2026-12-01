@@ -263,6 +263,17 @@ def test_runtime_helpers():
     assert evaluation.throughput(100, 2.0) == 50.0 and evaluation.throughput(5, 0) == 0.0
 
 
+def test_peak_memory_without_resource_module(monkeypatch):
+    """Platforms without `resource` (Windows) must not crash; non-Windows falls back to NaN."""
+    import sys
+
+    monkeypatch.setitem(sys.modules, "resource", None)  # makes `import resource` raise ImportError
+    if sys.platform == "win32":
+        assert evaluation.peak_memory_mb() > 0
+    else:
+        assert np.isnan(evaluation.peak_memory_mb())
+
+
 def test_error_analysis_taxonomy_on_mars_named_features():
     from cctv_reid import error_analysis
 
@@ -327,3 +338,271 @@ def test_subsample_indices_per_tracklet():
     names = [f"0001C1T0001F{f:03d}.jpg" for f in range(1, 9)] + [f"0002C1T0001F{f:03d}.jpg" for f in range(1, 4)]
     assert robustness.subsample_indices(names, 1).tolist() == list(range(11))
     assert robustness.subsample_indices(names, 4).tolist() == [0, 4, 8]  # first frame of each 4-block; tracklet 2 keeps its first
+
+# ---------- review viewer data ----------
+def test_demo_data_structure_and_no_invented_times():
+    from cctv_reid import demo_data
+
+    cfg = synthetic.SynthConfig(n_ids=15, n_cams=3, tracklets_per_cam=1, min_frames=5, max_frames=6)
+    ds = synthetic.make_dataset(cfg, np.random.default_rng(3))
+    names, counter = [], {}
+    for pid, cam in zip(ds["ids"], ds["cams"]):
+        counter[(pid, cam)] = counter.get((pid, cam), 0) + 1
+        names.append(f"{pid + 1:04d}C{cam + 1}T0001F{counter[(pid, cam)]:03d}.jpg")
+    out = demo_data.build(ds["frames"], names, n_queries=4, top_k=5, threshold=0.5)
+    assert out["meta"]["has_time"] is False and out["meta"]["disclaimer"]
+    assert len(out["queries"]) == 4
+    for q in out["queries"]:
+        sims = [r["similarity"] for r in q["results"]]
+        assert sims == sorted(sims, reverse=True) and len(q["results"]) <= 5
+        assert all(r["time_s"] is None and r["key"] != q["key"] for r in q["results"])
+        assert all(r["truth"] in ("same", "different", "distractor") for r in q["results"])
+        assert len(q["thumbs"]) >= 1
+    assert all(len(c["cameras"]) >= 2 for c in out["clusters"])
+    key = out["queries"][0]["key"]
+    timed = demo_data.build(ds["frames"], names, n_queries=1, top_k=3, times={key: 12.5})
+    assert timed["meta"]["has_time"] is True
+
+
+# ---------- video pipeline (fake detector and encoder on synthetic video) ----------
+def _write_video(path, spans, n_frames=60, fps=10, size=(320, 240)):
+    """spans: list of (color_bgr, first_frame, last_frame, x0, y). A 40x110 rectangle walks right 4 px/frame."""
+    import cv2
+
+    vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
+    boxes = []
+    for f in range(n_frames):
+        img = np.full((size[1], size[0], 3), 30, np.uint8)
+        fb = []
+        for color, a, b, x0, y in spans:
+            if a <= f <= b:
+                x = x0 + 4 * (f - a)
+                img[y:y + 110, x:x + 40] = color
+                fb.append((x, y, x + 40, y + 110))
+        boxes.append(fb)
+        vw.write(img)
+    vw.release()
+    return boxes
+
+
+class _FakeDetector:
+    def __init__(self, boxes):
+        self.boxes, self.i = boxes, 0
+
+    def __call__(self, images):
+        out = []
+        for _ in images:
+            fb = self.boxes[self.i]
+            self.i += 1
+            out.append((np.array(fb, float).reshape(-1, 4), np.full(len(fb), 0.9)))
+        return out
+
+
+class _ColorEncoder:
+    def encode(self, batch):
+        m = batch.reshape(len(batch), -1, 3).mean(axis=1)  # mean RGB of the crop
+        return np.concatenate([m, np.ones((len(m), 5)) * 1e-3], axis=1).astype("float32")
+
+
+def test_video_pipeline_tracks_times_and_cross_camera_match(tmp_path):
+    from cctv_reid import demo_data, video_pipeline as vp
+
+    RED, BLUE = (0, 0, 255), (255, 0, 0)  # BGR
+    a_boxes = _write_video(tmp_path / "a.mp4", [(RED, 0, 59, 10, 40), (BLUE, 20, 59, 200, 100)])
+    b_boxes = _write_video(tmp_path / "b.mp4", [(RED, 10, 49, 20, 60), (BLUE, 55, 56, 150, 30)])  # blue blip: 2 frames
+    ta = vp.process_video(str(tmp_path / "a.mp4"), "A", _FakeDetector(a_boxes), every_n=1, min_hits=5)
+    tb = vp.process_video(str(tmp_path / "b.mp4"), "B", _FakeDetector(b_boxes), every_n=1, min_hits=5)
+    assert (len(ta), len(tb)) == (2, 1)  # short blip dropped by min_hits
+    red_a = max(ta, key=lambda t: len(t.frame_idx))
+    assert abs(red_a.start_s - 0.0) < 1e-6 and abs(red_a.end_s - 5.9) < 1e-6
+    assert abs(tb[0].start_s - 1.0) < 1e-6 and abs(tb[0].end_s - 4.9) < 1e-6
+    assert all(c.shape == (256, 128, 3) for t in ta + tb for c in t.crops)
+
+    tls = ta + tb
+    keys, feats = vp.embed_tracklets(tls, _ColorEncoder())
+    items = [{"key": t.tid, "camera": 1 if t.camera == "A" else 2, "camera_name": t.camera, "tracklet": t.track_id,
+              "n_frames": len(t.frame_idx), "start_s": t.start_s, "end_s": t.end_s, "time_label": "",
+              "thumbs": [], "video": None} for t in tls]
+    order = {k: i for i, k in enumerate(keys)}
+    data = demo_data.build_from_tracklets(items, feats[[order[i["key"]] for i in items]], top_k=3)
+    q = next(q for q in data["queries"] if q["key"] == red_a.tid)
+    assert q["results"][0]["camera_name"] == "B" and q["results"][0]["similarity"] > 0.99  # red in B is the top match
+    assert q["results"][0]["truth"] is None and data["meta"]["has_truth"] is False
+
+    assert vp.format_clock(75) == "00:01:15"
+    assert vp.format_clock(75, "2026-11-06T09:00:00") == "2026-11-06 09:01:15"
+
+
+# ---------- video evaluation against a ground-truth log ----------
+def test_video_eval_labels_and_metrics():
+    from cctv_reid import video_eval
+
+    assert video_eval.parse_time("00:01:15") == 75 and video_eval.parse_time("12.5") == 12.5
+    assert video_eval.parse_time("2026-11-06 09:01:15") - video_eval.parse_time("2026-11-06 09:00:00") == 75
+    truth = [{"person": "A", "camera": "X", "start": 0, "end": 10}, {"person": "A", "camera": "Y", "start": 20, "end": 30},
+             {"person": "B", "camera": "X", "start": 12, "end": 25}, {"person": "B", "camera": "Y", "start": 0, "end": 15}]
+    tr = [{"camera": "X", "camera_index": 1, "start": 1, "end": 9}, {"camera": "Y", "camera_index": 2, "start": 21, "end": 29},
+          {"camera": "X", "camera_index": 1, "start": 13, "end": 24}, {"camera": "Y", "camera_index": 2, "start": 1, "end": 14},
+          {"camera": "X", "camera_index": 1, "start": 40, "end": 50}]  # nobody there: unlabeled distractor
+    assert video_eval.assign_labels(tr, truth) == ["A", "A", "B", "B", None]
+    feats = np.array([[1, 0, 0], [0.95, 0.05, 0], [0, 1, 0], [0.05, 0.95, 0], [0.5, 0.5, 0.7]], float)
+    res = video_eval.evaluate_video(tr, feats, truth, threshold=0.3)
+    assert res["n_people"] == 2 and res["n_unlabeled"] == 1 and res["n_queries"] == 4
+    assert res["rank1"] == 1.0 and res["mAP"] == 1.0 and res["cluster_f1"] == 1.0
+
+
+def test_video_eval_ambiguous_tracklets_are_excluded():
+    from cctv_reid import video_eval
+
+    truth = [{"person": "A", "camera": "X", "start": 0, "end": 10}, {"person": "B", "camera": "X", "start": 0, "end": 10},
+             {"person": "A", "camera": "Y", "start": 0, "end": 10}]
+    tr = [{"camera": "X", "camera_index": 1, "start": 1, "end": 9}, {"camera": "Y", "camera_index": 2, "start": 1, "end": 9}]
+    assert video_eval.assign_labels(tr, truth) == [video_eval.AMBIGUOUS, "A"]  # A and B both in camera X at that time
+    res = video_eval.evaluate_video(tr, np.eye(2), truth)
+    assert res["n_ambiguous"] == 1 and res["n_labeled"] == 1 and res["n_queries"] == 0
+
+
+def test_video_segment_keeps_absolute_times(tmp_path):
+    from cctv_reid import video_pipeline as vp
+
+    RED = (0, 0, 255)
+    boxes = _write_video(tmp_path / "s.mp4", [(RED, 0, 79, 10, 40)], n_frames=80, fps=10)
+    seg = boxes[20:41]  # frames 20..40 inclusive = seconds 2.0 .. 4.0
+    tl = vp.process_video(str(tmp_path / "s.mp4"), "S", _FakeDetector(seg), every_n=1, min_hits=5,
+                          start_s=2.0, end_s=4.0, id_prefix="s1_")
+    assert len(tl) == 1 and tl[0].tid == "S_s1_1"
+    assert abs(tl[0].start_s - 2.0) < 1e-6 and abs(tl[0].end_s - 4.0) < 1e-6  # absolute video time, not segment time
+    assert len(tl[0].frame_idx) == 21 and all(c.shape == (256, 128, 3) for c in tl[0].crops)
+
+
+def test_clock_reader_handles_blank_frame():
+    import numpy as np
+    from cctv_reid.clock_reader import read_clock, _templates
+
+    digits, feats = _templates()
+    assert list(digits) == list(range(10)) and feats.shape[0] == 10
+    assert read_clock(np.zeros((1080, 960, 3), np.uint8)) is None
+    assert read_clock(np.full((1080, 960, 3), 255, np.uint8)) is None
+
+
+def test_clock_jump_splits_tracklet_and_gives_clock_times(tmp_path):
+    from cctv_reid import video_pipeline as vp
+
+    RED = (0, 0, 255)
+    boxes = _write_video(tmp_path / "c.mp4", [(RED, 0, 69, 10, 40)], n_frames=70, fps=10)
+    calls = iter(range(70))
+
+    def fake_clock(_img):          # frames 0-39: 06:00:00..06:00:03, then a jump to 06:05:00 (new motion clip)
+        f = next(calls)
+        return 21600 + f // 10 if f < 40 else 21900 + (f - 40) // 10
+
+    tl = vp.process_video(str(tmp_path / "c.mp4"), "C", _FakeDetector(boxes), every_n=1, min_hits=5,
+                          read_clock=True, clock_fn=fake_clock)
+    assert len(tl) == 2 and [t.clip_id for t in tl] == [0, 1]       # one tracklet per clip, not one spanning the jump
+    assert tl[0].tid != tl[1].tid
+    assert (tl[0].start_clock_s, tl[0].end_clock_s) == (21600, 21603)
+    assert (tl[1].start_clock_s, tl[1].end_clock_s) == (21900, 21902)
+    assert vp.format_day_clock("2026-10-29", tl[1].start_clock_s) == "2026-10-29 06:05:00"
+
+
+def test_clock_tracker_tolerates_unreadable_frames():
+    from cctv_reid import video_pipeline as vp
+
+    seq = iter([100, None, 100, 101, None, None, 102, 500, 501])
+    ct = vp.ClipTracker(lambda _img: next(seq))
+    out = [ct.update(i * 0.25, None) for i in range(9)]
+    assert [c for c, _ in out] == [0, 0, 0, 0, 0, 0, 0, 1, 1]     # misreads don't split; the jump to 500 does
+    assert out[1][1] is not None                                    # unreadable frame filled from prediction
+
+
+def test_find_video_time_bisects_clock():
+    from cctv_reid import video_pipeline as vp
+
+    def clock_at(t):               # two clips: video 0-100 s = 06:00:00+, video 100-200 s = 06:10:00+
+        return 21600 + t if t < 100 else 22200 + (t - 100)
+
+    assert abs(vp.find_video_time(clock_at, 0, 199, 21650) - 50) <= 1.0
+    assert abs(vp.find_video_time(clock_at, 0, 199, 21900) - 100) <= 1.0   # falls in the gap -> next clip start
+    assert abs(vp.find_video_time(clock_at, 0, 199, 22250) - 150) <= 1.0
+    import pytest
+    with pytest.raises(ValueError):
+        vp.find_video_time(clock_at, 0, 199, 30000)
+
+
+def test_find_video_time_survives_unreadable_end_of_file():
+    from cctv_reid import video_pipeline as vp
+
+    def clock_at(t):               # seeking into the last 3 s returns no frame (as with real ASF files)
+        return None if t > 196 else 21600 + t
+
+    assert abs(vp.find_video_time(clock_at, 0, 199, 21650) - 50) <= 1.0
+
+
+def test_find_video_time_survives_long_unreadable_tail():
+    from cctv_reid import video_pipeline as vp
+
+    def clock_at(t):               # last 5 minutes of the file cannot be read at all
+        return None if t > 700 else 21600 + t
+
+    assert abs(vp.find_video_time(clock_at, 0, 1000, 21900) - 300) <= 1.0
+    import pytest
+    with pytest.raises(ValueError):          # target lies inside the unreadable tail
+        vp.find_video_time(clock_at, 0, 1000, 22500)
+
+
+def test_window_from_index_and_scan(tmp_path):
+    from cctv_reid import video_pipeline as vp
+
+    index = [(0, 21600), (2, 21602), (4, 21700), (6, 21702), (8, 22000)]   # clips: 0-2 s, 4-6 s, 8 s
+    assert vp.window_from_index(index, 21650, 21800) == (2.0, 8.0)         # covers the clip at 4-6 s (+/- 2 s pad)
+    assert vp.window_from_index(index, 21800, 21900) is None               # gap: nothing recorded
+    RED = (0, 0, 255)
+    _write_video(tmp_path / "i.mp4", [(RED, 0, 69, 10, 40)], n_frames=70, fps=10)
+    n = iter(range(100))
+    idx = vp.scan_clock_index(str(tmp_path / "i.mp4"), every_s=1.0, clock_fn=lambda _img: 100 + next(n))
+    assert [round(t) for t, _ in idx] == [0, 1, 2, 3, 4, 5, 6]            # one sample per video second, in order
+
+
+def test_video_eval_reports_per_query_details():
+    from cctv_reid import video_eval
+
+    truth = [{"person": "A", "camera": "X", "start": 0, "end": 10}, {"person": "A", "camera": "Y", "start": 0, "end": 10},
+             {"person": "B", "camera": "Y", "start": 20, "end": 30}]
+    tr = [{"id": "x", "camera": "X", "camera_index": 1, "start": 1, "end": 9},
+          {"id": "y", "camera": "Y", "camera_index": 2, "start": 1, "end": 9},
+          {"id": "z", "camera": "Y", "camera_index": 2, "start": 21, "end": 29}]
+    feats = np.array([[1, 0], [0.9, 0.1], [1, 0.05]], float)       # z is a closer lookalike than y for query x
+    feats /= np.linalg.norm(feats, axis=1, keepdims=True)
+    res = video_eval.evaluate_video(tr, feats, truth)
+    d = {r["query"]: r for r in res["details"]}
+    assert d["x"]["first_correct_rank"] in (1, 2) and d["x"]["top1"] in ("y", "z")
+    assert all("top1_sim" in r for r in res["details"])
+
+
+def test_time_prior_bonus_and_comparison():
+    from cctv_reid import time_prior, video_eval
+
+    layout = {("X", "Y"): (3, 40)}
+    tr = [{"id": "a", "camera": "X", "camera_index": 1, "start": 0, "end": 10},
+          {"id": "b", "camera": "Y", "camera_index": 2, "start": 20, "end": 30},      # 10 s after a: plausible
+          {"id": "c", "camera": "Y", "camera_index": 2, "start": 5000, "end": 5010}]  # hours later: no bonus
+    B = time_prior.bonus_matrix(tr, layout, 0.1)
+    assert B[0, 1] == B[1, 0] == 0.1 and B[0, 2] == 0 and B[1, 2] == 0           # same camera never gets a bonus
+    truth = [{"person": "P", "camera": "X", "start": 0, "end": 10}, {"person": "P", "camera": "Y", "start": 20, "end": 30},
+             {"person": "Q", "camera": "Y", "start": 5000, "end": 5010}]
+    feats = np.array([[1, 0], [0.8, 0.6], [0.95, 0.31]], float)    # stranger c looks more like a than the true match b does
+    res = video_eval.evaluate_video(tr, feats, truth, layout=layout)
+    # two queries (a and b); only a's ranking is fooled by the lookalike stranger c, and the bonus repairs it
+    assert res["time_prior"]["0.0"]["rank1"] == 0.5 and res["time_prior"]["0.2"]["rank1"] == 1.0
+
+
+def test_coverage_counts_logged_appearances_found():
+    from cctv_reid import video_eval
+
+    truth = [{"person": "A", "camera": "X", "start": 0, "end": 100},     # long, found
+             {"person": "B", "camera": "X", "start": 200, "end": 205},   # short, missed
+             {"person": "C", "camera": "Y", "start": 0, "end": 30}]      # found only on the wrong camera -> missed
+    tr = [{"id": "t1", "camera": "X", "start": 10, "end": 40}, {"id": "t2", "camera": "X", "start": 500, "end": 520}]
+    rows, summ = video_eval.coverage(tr, truth)
+    assert [r["found"] for r in rows] == [True, False, False]
+    assert summ["< 10 s"] == (0, 1) and summ["10-60 s"] == (0, 1) and summ["> 60 s"] == (1, 1)
