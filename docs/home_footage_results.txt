@@ -1,0 +1,330 @@
+CAM 1_1                -> PersonA
+CAM 1_2                -> PersonA
+CAM 1_3                -> PersonA
+CAM 1_4                -> PersonA
+CAM 1_5                -> PersonA
+CAM 1_6                -> PersonA
+CAM 1_7                -> PersonA
+CAM 1_8                -> PersonA
+CAM 1_9                -> PersonA
+CAM 1_10               -> PersonA
+CAM 1_11               -> PersonA
+CAM 1_12               -> PersonA
+CAM 1_13               -> (unlabeled)
+CAM 1_14               -> (unlabeled)
+CAM 1_15               -> PersonB
+CAM 1_16               -> PersonB
+CAM 1_17               -> PersonA
+CAM 1_18               -> PersonA
+CAM 1_19               -> PersonA
+CAM 1_20               -> PersonA
+CAM 1_21               -> PersonA
+CAM 2_1                -> (unlabeled)
+CAM 2_2                -> (unlabeled)
+CAM 2_3                -> (unlabeled)
+CAM 2_4                -> (unlabeled)
+CAM 2_5                -> (unlabeled)
+CAM 2_6                -> (unlabeled)
+CAM 2_7                -> PersonE
+CAM 2_8                -> PersonE
+CAM 2_9                -> PersonE
+CAM 2_10               -> PersonE
+CAM 2_11               -> (unlabeled)
+CAM 2_12               -> PersonE
+CAM 2_13               -> PersonE
+CAM 2_14               -> PersonE
+CAM 2_15               -> PersonH
+CAM 2_16               -> PersonH
+CAM 2_17               -> PersonH
+CAM 2_18               -> PersonH
+CAM 2_19               -> PersonH
+CAM 2_20               -> PersonH
+CAM 2_21               -> PersonH
+CAM 2_22               -> PersonH
+CAM 2_23               -> PersonH
+CAM 2_24               -> PersonH
+CAM 2_25               -> (unlabeled)
+CAM 2_26               -> (unlabeled)
+CAM 2_27               -> (unlabeled)
+CAM 2_28               -> (unlabeled)
+CAM 2_29               -> (unlabeled)
+CAM 2_30               -> (unlabeled)
+CAM 2_31               -> (unlabeled)
+CAM 2_32               -> (unlabeled)
+CAM 2_33               -> (unlabeled)
+CAM 2_34               -> (unlabeled)
+CAM 2_35               -> (unlabeled)
+CAM 2_36               -> (unlabeled)
+CAM 2_37               -> (unlabeled)
+CAM 2_38               -> (unlabeled)
+CAM 2_39               -> (unlabeled)
+CAM 2_40               -> (unlabeled)
+CAM 2_41               -> PersonG
+CAM 2_42               -> PersonG
+CAM 2_43               -> PersonG
+CAM 2_44               -> PersonG
+CAM 2_45               -> PersonG
+CAM 2_46               -> PersonG
+CAM 2_47               -> PersonG
+CAM 2_48               -> PersonG
+CAM 2_49               -> PersonG
+CAM 2_50               -> PersonG
+CAM 2_51               -> (unlabeled)
+CAM 2_52               -> PersonG
+CAM 2_53               -> PersonG
+CAM 2_54               -> PersonG
+CAM 2_55               -> (ambiguous: excluded)
+CAM 2_56               -> (ambiguous: excluded)
+CAM 2_57               -> (ambiguous: excluded)
+CAM 2_58               -> (ambiguous: excluded)
+CAM 2_59               -> (ambiguous: excluded)
+CAM 2_60               -> (ambiguous: excluded)
+CAM 2_61               -> (ambiguous: excluded)
+CAM 2_62               -> (ambiguous: excluded)
+CAM 2_63               -> (ambiguous: excluded)
+CAM 2_64               -> (ambiguous: excluded)
+CAM 2_65               -> (ambiguous: excluded)
+CAM 2_66               -> (ambiguous: excluded)
+CAM 2_67               -> (ambiguous: excluded)
+CAM 2_68               -> (ambiguous: excluded)
+CAM 2_69               -> (ambiguous: excluded)
+CAM 2_70               -> (ambiguous: excluded)
+CAM 2_71               -> (ambiguous: excluded)
+CAM 2_72               -> (ambiguous: excluded)
+CAM 2_73               -> (ambiguous: excluded)
+CAM 2_74               -> (ambiguous: excluded)
+CAM 2_75               -> (ambiguous: excluded)
+CAM 2_76               -> (ambiguous: excluded)
+CAM 2_77               -> (ambiguous: excluded)
+CAM 2_78               -> (ambiguous: excluded)
+CAM 2_79               -> (ambiguous: excluded)
+CAM 2_80               -> (ambiguous: excluded)
+CAM 2_81               -> (ambiguous: excluded)
+CAM 2_82               -> (ambiguous: excluded)
+CAM 2_83               -> (ambiguous: excluded)
+CAM 2_84               -> (ambiguous: excluded)
+CAM 2_85               -> (ambiguous: excluded)
+CAM 2_86               -> (ambiguous: excluded)
+CAM 2_87               -> (ambiguous: excluded)
+CAM 2_88               -> (ambiguous: excluded)
+CAM 2_89               -> (ambiguous: excluded)
+CAM 2_90               -> (ambiguous: excluded)
+CAM 2_91               -> (ambiguous: excluded)
+CAM 2_92               -> (ambiguous: excluded)
+CAM 2_93               -> (ambiguous: excluded)
+CAM 2_94               -> (ambiguous: excluded)
+CAM 2_95               -> (ambiguous: excluded)
+CAM 2_96               -> (unlabeled)
+CAM 2_97               -> (unlabeled)
+CAM 2_98               -> (unlabeled)
+CAM 2_99               -> (unlabeled)
+CAM 2_100              -> (unlabeled)
+CAM 2_101              -> (unlabeled)
+CAM 2_102              -> (unlabeled)
+CAM 2_103              -> (unlabeled)
+CAM 2_104              -> (unlabeled)
+CAM 2_105              -> PersonA
+CAM 2_106              -> PersonA
+CAM 2_107              -> PersonA
+CAM 2_108              -> PersonG
+CAM 2_109              -> PersonG
+CAM 2_110              -> PersonG
+CAM 2_111              -> PersonG
+CAM 2_112              -> PersonG
+CAM 2_113              -> PersonG
+CAM 2_114              -> PersonH
+CAM 2_115              -> PersonH
+CAM 2_116              -> PersonH
+CAM 2_117              -> PersonH
+CAM 2_118              -> PersonH
+CAM 2_119              -> PersonH
+CAM 2_120              -> PersonH
+CAM 2_121              -> PersonH
+CAM 2_122              -> PersonH
+CAM 2_123              -> PersonH
+CAM 2_124              -> (unlabeled)
+CAM 2_125              -> PersonI
+CAM 2_126              -> PersonI
+CAM 2_127              -> PersonI
+CAM 2_128              -> PersonI
+CAM 2_129              -> PersonI
+CAM 2_130              -> PersonI
+CAM 2_131              -> PersonI
+CAM 2_132              -> PersonI
+CAM 2_133              -> PersonI
+CAM 2_134              -> PersonI
+CAM 2_135              -> PersonI
+CAM 2_136              -> PersonI
+CAM 2_137              -> PersonI
+CAM 2_138              -> PersonI
+CAM 2_139              -> (ambiguous: excluded)
+CAM 2_140              -> (ambiguous: excluded)
+CAM 2_141              -> (ambiguous: excluded)
+CAM 2_142              -> (ambiguous: excluded)
+CAM 2_143              -> (ambiguous: excluded)
+CAM 2_144              -> (ambiguous: excluded)
+CAM 2_145              -> (ambiguous: excluded)
+CAM 2_146              -> (ambiguous: excluded)
+CAM 2_147              -> (ambiguous: excluded)
+CAM 2_148              -> (ambiguous: excluded)
+CAM 2_149              -> (ambiguous: excluded)
+CAM 2_150              -> PersonI
+CAM 2_151              -> PersonI
+CAM 3_1                -> PersonA
+CAM 3_2                -> PersonA
+CAM 3_3                -> PersonA
+CAM 3_4                -> PersonA
+CAM 3_5                -> PersonA
+CAM 3_6                -> PersonA
+CAM 3_7                -> PersonA
+CAM 3_8                -> PersonA
+CAM 3_9                -> PersonA
+CAM 3_10               -> PersonA
+CAM 3_11               -> PersonA
+CAM 3_12               -> PersonA
+CAM 3_13               -> (unlabeled)
+CAM 3_14               -> PersonA
+CAM 3_15               -> PersonA
+CAM 3_16               -> PersonA
+CAM 3_17               -> PersonA
+CAM 3_18               -> PersonA
+CAM 3_19               -> PersonA
+CAM 3_20               -> PersonA
+CAM 3_21               -> PersonA
+CAM 3_22               -> PersonA
+CAM 3_23               -> PersonA
+CAM 3_24               -> PersonB
+CAM 3_25               -> PersonB
+CAM 3_26               -> PersonB
+CAM 3_27               -> PersonC
+CAM 3_28               -> PersonB
+CAM 3_29               -> PersonD
+CAM 3_30               -> PersonD
+CAM 3_31               -> PersonD
+CAM 3_32               -> PersonA
+CAM 3_33               -> PersonA
+CAM 3_34               -> PersonA
+CAM 3_35               -> (unlabeled)
+CAM 3_36               -> PersonA
+
+n_tracklets          156
+n_labeled            118
+n_people             8
+n_unlabeled          38
+n_ambiguous          52
+n_queries            52
+rank1                0.538
+rank5                0.981
+mAP                  0.747
+cluster_precision    0.925
+cluster_recall       0.828
+cluster_f1           0.874
+cluster_purity       0.932
+clusters_per_person  1.750
+
+per-query cross-camera results (query -> first correct rank; wrong top-1 shown):
+  CAM 1_1        PersonA  first correct at rank 1
+  CAM 1_2        PersonA  first correct at rank 1
+  CAM 1_3        PersonA  first correct at rank 1
+  CAM 1_4        PersonA  first correct at rank 1
+  CAM 1_5        PersonA  first correct at rank 1
+  CAM 1_6        PersonA  first correct at rank 1
+  CAM 1_7        PersonA  first correct at rank 1
+  CAM 1_8        PersonA  first correct at rank 1
+  CAM 1_9        PersonA  first correct at rank 1
+  CAM 1_10       PersonA  first correct at rank 1
+  CAM 1_11       PersonA  first correct at rank 1
+  CAM 1_12       PersonA  first correct at rank 1
+  CAM 1_15       PersonB  first correct at rank 1
+  CAM 1_16       PersonB  first correct at rank 1
+  CAM 1_17       PersonA  first correct at rank 1
+  CAM 1_18       PersonA  first correct at rank 1
+  CAM 1_19       PersonA  first correct at rank 1
+  CAM 1_20       PersonA  first correct at rank 1
+  CAM 1_21       PersonA  first correct at rank 1
+  CAM 2_105      PersonA  first correct at rank 1
+  CAM 2_106      PersonA  first correct at rank 1
+  CAM 2_107      PersonA  first correct at rank 1
+  CAM 3_1        PersonA  first correct at rank 1
+  CAM 3_2        PersonA  first correct at rank 1
+  CAM 3_3        PersonA  first correct at rank 1
+  CAM 3_4        PersonA  first correct at rank 1
+  CAM 3_5        PersonA  first correct at rank 1
+  CAM 3_6        PersonA  first correct at rank 1
+  CAM 3_7        PersonA  first correct at rank 1
+  CAM 3_8        PersonA  first correct at rank 1
+  CAM 3_9        PersonA  first correct at rank 1
+  CAM 3_10       PersonA  first correct at rank 1
+  CAM 3_11       PersonA  first correct at rank 1
+  CAM 3_12       PersonA  first correct at rank 1
+  CAM 3_14       PersonA  first correct at rank 1
+  CAM 3_15       PersonA  first correct at rank 1
+  CAM 3_16       PersonA  first correct at rank 1
+  CAM 3_17       PersonA  first correct at rank 1
+  CAM 3_18       PersonA  first correct at rank 1
+  CAM 3_19       PersonA  first correct at rank 1
+  CAM 3_20       PersonA  first correct at rank 1
+  CAM 3_21       PersonA  first correct at rank 1
+  CAM 3_22       PersonA  first correct at rank 1
+  CAM 3_23       PersonA  first correct at rank 1
+  CAM 3_24       PersonB  first correct at rank 1
+  CAM 3_25       PersonB  first correct at rank 1
+  CAM 3_26       PersonB  first correct at rank 1
+  CAM 3_28       PersonB  first correct at rank 1
+  CAM 3_32       PersonA  first correct at rank 1
+  CAM 3_33       PersonA  first correct at rank 1
+  CAM 3_34       PersonA  first correct at rank 1
+  CAM 3_36       PersonA  first correct at rank 1
+
+38 unlabeled tracklets (no logged person overlaps them). If one is really a person who is missing from your log,
+it counts as a wrong match above. Worth a look in the viewer:
+  CAM 1_13     CAM 1  07:53:31 - 07:53:39
+  CAM 1_14     CAM 1  08:05:34 - 08:05:35
+  CAM 2_1      CAM 2  06:09:31 - 06:09:50
+  CAM 2_2      CAM 2  06:10:04 - 06:10:13
+  CAM 2_3      CAM 2  06:12:11 - 06:12:17
+  CAM 2_4      CAM 2  06:19:58 - 06:20:05
+  CAM 2_5      CAM 2  06:27:33 - 06:27:36
+  CAM 2_6      CAM 2  06:30:26 - 06:30:31
+  CAM 2_11     CAM 2  06:36:39 - 06:36:41
+  CAM 2_25     CAM 2  07:59:16 - 07:59:26
+  CAM 2_26     CAM 2  07:59:23 - 07:59:34
+  CAM 2_27     CAM 2  08:00:55 - 08:01:03
+  CAM 2_28     CAM 2  08:01:07 - 08:01:43
+  CAM 2_29     CAM 2  08:01:49 - 08:01:51
+  CAM 2_30     CAM 2  08:02:13 - 08:02:15
+  CAM 2_31     CAM 2  08:02:25 - 08:02:35
+  CAM 2_32     CAM 2  08:02:50 - 08:03:34
+  CAM 2_33     CAM 2  08:03:35 - 08:03:37
+  CAM 2_34     CAM 2  08:03:41 - 08:03:58
+  CAM 2_35     CAM 2  08:04:10 - 08:04:27
+  CAM 2_36     CAM 2  08:04:55 - 08:04:57
+  CAM 2_37     CAM 2  08:05:44 - 08:05:47
+  CAM 2_38     CAM 2  08:06:08 - 08:07:03
+  CAM 2_39     CAM 2  08:06:24 - 08:06:26
+  CAM 2_40     CAM 2  08:07:20 - 08:07:33
+  CAM 2_51     CAM 2  08:18:59 - 08:19:07
+  CAM 2_96     CAM 2  08:45:28 - 08:45:32
+  CAM 2_97     CAM 2  08:46:06 - 08:46:29
+  CAM 2_98     CAM 2  08:51:04 - 08:51:09
+  CAM 2_99     CAM 2  08:55:32 - 08:55:34
+  CAM 2_100    CAM 2  08:55:32 - 08:55:34
+  CAM 2_101    CAM 2  08:55:37 - 08:55:42
+  CAM 2_102    CAM 2  08:55:47 - 08:55:52
+  CAM 2_103    CAM 2  08:58:54 - 08:58:57
+  CAM 2_104    CAM 2  09:07:25 - 09:07:34
+  CAM 2_124    CAM 2  09:38:28 - 09:38:31
+  CAM 3_13     CAM 3  06:45:07 - 06:45:08
+  CAM 3_35     CAM 3  09:12:36 - 09:12:41
+
+logged appearances found by the pipeline (a tracklet on that camera lying inside the logged interval):
+  < 10 s   5/37  (14%)
+  10-60 s  18/23  (78%)
+  > 60 s   18/18  (100%)
+  missed appearances of 10 s or longer (5):
+    PersonB    CAM 2  06:04:34 - 06:05:17  (43 s)
+    PersonF    CAM 2  06:17:08 - 06:17:44  (36 s)
+    PersonA    CAM 3  06:23:31 - 06:23:45  (14 s)
+    PersonL    CAM 1  06:30:31 - 06:30:47  (16 s)
+    PersonB    CAM 2  08:18:47 - 08:19:02  (15 s)
+saved demo/data_full/video_eval.json
