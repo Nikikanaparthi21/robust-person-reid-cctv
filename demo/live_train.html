@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live training demo</title>
+<title>Live demo: train, then review</title>
 <style>
 :root{--bg:#0e1116;--panel:#161b22;--line:#2a313c;--text:#e6edf3;--mute:#8b96a5;--acc:#3fb950;--blue:#58a6ff;--warn:#d29922;--bad:#f85149}
 @media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--text:#1f2328;--mute:#59636e;--acc:#1a7f37;--blue:#0969da;--warn:#9a6700;--bad:#cf222e}}
@@ -38,23 +38,29 @@ pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px
 .cmp .track{flex:1;height:22px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .cmp .fill{height:100%}
 .cmp .val{width:60px;text-align:right;font-weight:600}
+.chip{padding:3px 12px;border-radius:99px;font-size:14px;border:1px solid var(--line);color:var(--mute)}.chip.on{color:var(--warn);border-color:var(--warn)}.chip.ok{color:var(--acc);border-color:var(--acc)}
+.open{display:none;margin-top:12px}.open.show{display:inline-block}.open a{background:var(--blue);color:#fff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:600}
 .note{color:var(--mute);font-size:15px;margin:8px 0 0}
 </style>
 </head>
 <body>
 <main>
-  <h1>Live training demo <span id="badge" class="badge">idle</span></h1>
-  <p class="sub">Fine-tune OSNet on MARS identities, here, right now. Same code as the full run, shortened so it finishes in the talk.</p>
+  <h1>Live demo: train, then review <span id="badge" class="badge">idle</span></h1>
+  <p class="sub">Fine-tune OSNet on MARS here, right now, then use the new model to search the MARS test people in the review viewer. Same code as the full run, shortened for the talk.</p>
 
   <div class="panel">
     <div class="row">
       <label>Epochs<input id="epochs" type="number" min="1" max="3" value="1"></label>
       <label>Batches per epoch<input id="iters" type="number" min="5" max="150" value="40"></label>
       <label>Identities<input id="ids" type="number" min="50" max="625" value="150"></label>
-      <button id="go">Start training</button>
+      <label>Test people<input id="tids" type="number" min="10" max="100" value="30"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;padding-bottom:10px"><input id="viewer" type="checkbox" checked style="width:auto"> then open review viewer</label>
+      <button id="go">Start</button>
     </div>
     <div class="bar"><i id="fill"></i></div>
+    <div id="chips" style="display:flex;gap:8px;margin:6px 0"></div>
     <div class="note" id="phase">Press start. Loading data and the pretrained model takes a few seconds.</div>
+    <div class="open" id="open"><a href="/index_live.html" target="_blank">Open review viewer with the new model &rarr;</a></div>
   </div>
 
   <div class="grid" style="margin-bottom:16px">
@@ -113,11 +119,22 @@ async function poll(){
   const per=last?last.n:(+$("iters").value||40);
   let frac=0;
   if(last){frac=((last.epoch-1)*per+last.i)/(total*per)}
+  const order=["train","embed","build"], cfg=s.cfg||{viewer:true};
+  const names={train:"1 Train",embed:"2 Embed test people",build:"3 Build viewer"};
+  const used=cfg.viewer?order:["train"];
+  $("chips").innerHTML=s.status==="idle"?"":used.map(k=>{const i=order.indexOf(k),c=order.indexOf(s.stage);
+    const cls=(s.status==="done"||(c>i&&s.stage!=="")?"ok":(s.stage===k?"on":""));return '<span class="chip '+cls+'">'+names[k]+'</span>'}).join("");
+  if(s.stage==="train"&&s.status==="running"){frac=frac*(cfg.viewer?0.5:1)}
+  else if(s.stage==="embed"){frac=0.5+0.4*Math.min(1,(s.elapsed%60)/60)}
+  else if(s.stage==="build"){frac=0.92}
   if(s.status==="done")frac=1;
   $("fill").style.width=(frac*100).toFixed(1)+"%";
-  if(s.status==="running"){
+  $("open").classList.toggle("show",!!s.viewer);
+  if(s.status==="running"&&s.stage!=="train"){
+    $("phase").textContent=s.stage==="embed"?"Embedding the MARS test people with the freshly trained model…":"Building review-viewer data (thumbnails and rankings)…";
+  }else if(s.status==="running"){
     $("phase").textContent=last?("Epoch "+last.epoch+"/"+total+" · batch "+last.i+"/"+last.n+(last.i===last.n?" · running validation…":"")):"Loading data and pretrained weights…";
-  }else if(s.status==="done"){$("phase").textContent="Finished in "+fmt(s.elapsed)}
+  }else if(s.status==="done"){$("phase").textContent="Finished in "+fmt(s.elapsed)+(s.viewer?". The review viewer is ready.":"")}
   else if(s.status==="error"){$("phase").textContent="Training stopped with an error. See the log."}
   draw(bt);
   $("log").textContent=(s.log.length?s.log.join("\n"):"waiting…");
@@ -132,7 +149,7 @@ async function poll(){
 }
 $("go").onclick=async()=>{
   $("res").classList.remove("show");
-  await fetch("/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({epochs:+$("epochs").value,iters:+$("iters").value,max_ids:+$("ids").value})});
+  await fetch("/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({epochs:+$("epochs").value,iters:+$("iters").value,max_ids:+$("ids").value,test_ids:+$("tids").value,viewer:$("viewer").checked})});
   poll();
 };
 timer=setInterval(poll,700);poll();

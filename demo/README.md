@@ -51,17 +51,20 @@ Tested here with synthetic video and a stand-in detector/encoder (tracking, time
 Not yet run with the real detector and OSNet on real footage.
 
 
-## Live training demo
+## Live demo: train, then review
 
-`live_train.py` serves a small local web page that runs a short fine-tuning
-job (default: 1 epoch, 40 batches, 150 identities) and shows progress, loss
-and validation rank-1 / mAP as they arrive. Standard library only; output goes
-to a temporary folder and never touches `models/`.
+`live_train.py` serves a small local web page that (1) fine-tunes OSNet on MARS
+for a short run (default: 1 epoch, 40 batches, 150 identities), (2) embeds a MARS
+test subset with the new weights, and (3) builds the data for the review viewer,
+which then opens at `/index_live.html`. Standard library only. Weights go to a
+temporary folder (never `models/`); viewer data goes to `demo/data_live/`
+(git-ignored).
 
 ```bash
 python demo/live_train.py --zip "/path/to/MARS/bbox_train.zip"
-# open http://127.0.0.1:8765 and press "Start training"
+# bbox_test.zip is expected next to it, or pass --test-zip
+# open http://127.0.0.1:8765 and press "Start"
 ```
 
-The numbers are validation scores on held-out MARS-train identities, not the
+Training numbers are validation scores on held-out MARS-train identities, not the
 100-identity test result. Use `--device cpu` or `cuda` if not on Apple silicon.

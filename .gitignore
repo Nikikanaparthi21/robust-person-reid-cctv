@@ -60,3 +60,4 @@ results/generated/
 
 # Review viewer: thumbnails cut from MARS must not be committed
 demo/data/
+demo/data_live/
