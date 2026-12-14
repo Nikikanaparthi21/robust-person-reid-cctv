@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live training demo</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#2a313c;--text:#e6edf3;--mute:#8b96a5;--acc:#3fb950;--blue:#58a6ff;--warn:#d29922;--bad:#f85149}
+@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--text:#1f2328;--mute:#59636e;--acc:#1a7f37;--blue:#0969da;--warn:#9a6700;--bad:#cf222e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:4px}
+input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:110px;font-size:16px}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:11px 22px;font-size:17px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.badge{display:inline-block;padding:3px 12px;border-radius:99px;font-size:14px;font-weight:600;border:1px solid var(--line);color:var(--mute)}
+.badge.running{color:var(--warn);border-color:var(--warn)}.badge.done{color:var(--acc);border-color:var(--acc)}.badge.error{color:var(--bad);border-color:var(--bad)}
+.bar{height:16px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat b{display:block;font-size:28px;line-height:1.15}
+.stat span{color:var(--mute);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+h2{font-size:18px;margin:0 0 8px}
+svg{width:100%;height:220px;display:block}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:14px/1.5 ui-monospace,Menlo,monospace;max-height:210px;overflow:auto;white-space:pre-wrap;color:var(--mute)}
+.res{display:none}.res.show{display:block}
+.big{font-size:42px;font-weight:700;line-height:1.1}
+.cmp{display:flex;align-items:center;gap:10px;margin:6px 0}
+.cmp .name{width:150px;color:var(--mute);font-size:15px}
+.cmp .track{flex:1;height:22px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cmp .fill{height:100%}
+.cmp .val{width:60px;text-align:right;font-weight:600}
+.note{color:var(--mute);font-size:15px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Live training demo <span id="badge" class="badge">idle</span></h1>
+  <p class="sub">Fine-tune OSNet on MARS identities, here, right now. Same code as the full run, shortened so it finishes in the talk.</p>
+
+  <div class="panel">
+    <div class="row">
+      <label>Epochs<input id="epochs" type="number" min="1" max="3" value="1"></label>
+      <label>Batches per epoch<input id="iters" type="number" min="5" max="150" value="40"></label>
+      <label>Identities<input id="ids" type="number" min="50" max="625" value="150"></label>
+      <button id="go">Start training</button>
+    </div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="note" id="phase">Press start. Loading data and the pretrained model takes a few seconds.</div>
+  </div>
+
+  <div class="grid" style="margin-bottom:16px">
+    <div class="stat"><b id="sTrain">–</b><span>training identities / images</span></div>
+    <div class="stat"><b id="sVal">–</b><span>held-out validation identities</span></div>
+    <div class="stat"><b id="sLoss">–</b><span>current loss (ID + triplet)</span></div>
+    <div class="stat"><b id="sTime">0 s</b><span>elapsed</span></div>
+  </div>
+
+  <div class="two">
+    <div class="panel"><h2>Loss per batch</h2><svg id="chart" viewBox="0 0 520 220" preserveAspectRatio="none"></svg>
+      <div class="note"><span style="color:var(--blue)">&#9632;</span> total &nbsp; <span style="color:var(--warn)">&#9632;</span> triplet part</div></div>
+    <div class="panel"><h2>Log</h2><pre id="log">waiting…</pre></div>
+  </div>
+
+  <div class="panel res" id="res">
+    <h2>Result after training</h2>
+    <div class="grid">
+      <div class="stat"><b id="rR1">–</b><span>validation rank-1</span></div>
+      <div class="stat"><b id="rMap">–</b><span>validation mAP</span></div>
+      <div class="stat"><b id="rSec">–</b><span>training + validation time</span></div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="cmp"><div class="name">This live run</div><div class="track"><div class="fill" id="cLive" style="background:var(--blue)"></div></div><div class="val" id="vLive"></div></div>
+      <div class="cmp"><div class="name">Our full run (10 epochs)</div><div class="track"><div class="fill" id="cFull" style="background:var(--acc)"></div></div><div class="val" id="vFull"></div></div>
+    </div>
+    <p class="note">Both bars are validation mAP on held-out MARS-train identities, not the final 100-identity test result. One short epoch on a subset starts to learn; the full run trains longer on all identities.</p>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let timer=null;
+function fmt(s){s=Math.round(s);return s<60?s+" s":Math.floor(s/60)+" min "+(s%60)+" s"}
+function draw(batches){
+  const svg=$("chart");
+  if(!batches.length){svg.innerHTML="";return}
+  const W=520,H=220,P=28;
+  const mx=Math.max(...batches.map(b=>b.loss))*1.05, n=Math.max(batches.length,2);
+  const x=i=>P+(W-P-8)*i/(n-1), y=v=>H-P-(H-P-10)*v/mx;
+  const path=k=>batches.map((b,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(b[k]).toFixed(1)).join(" ");
+  let g='<line x1="'+P+'" y1="'+(H-P)+'" x2="'+W+'" y2="'+(H-P)+'" stroke="currentColor" opacity=".25"/><line x1="'+P+'" y1="8" x2="'+P+'" y2="'+(H-P)+'" stroke="currentColor" opacity=".25"/>';
+  g+='<path d="'+path("tri")+'" fill="none" stroke="#d29922" stroke-width="2.5"/>';
+  g+='<path d="'+path("loss")+'" fill="none" stroke="#58a6ff" stroke-width="3"/>';
+  svg.innerHTML=g;
+}
+async function poll(){
+  let s;
+  try{s=await (await fetch("/state")).json()}catch(e){return}
+  const b=$("badge");b.textContent=s.status;b.className="badge "+s.status;
+  $("go").disabled=s.status==="running";
+  if(s.info&&s.info.train_ids){$("sTrain").textContent=s.info.train_ids+" / "+s.info.train_imgs.toLocaleString();$("sVal").textContent=s.info.val_ids+" ("+s.info.val_imgs.toLocaleString()+" imgs)"}
+  const bt=s.batches, last=bt[bt.length-1];
+  if(last){$("sLoss").textContent=last.loss.toFixed(2)}
+  $("sTime").textContent=fmt(s.elapsed||0);
+  const total=s.epochs.length?s.epochs[0].of:(+$("epochs").value||1);
+  const per=last?last.n:(+$("iters").value||40);
+  let frac=0;
+  if(last){frac=((last.epoch-1)*per+last.i)/(total*per)}
+  if(s.status==="done")frac=1;
+  $("fill").style.width=(frac*100).toFixed(1)+"%";
+  if(s.status==="running"){
+    $("phase").textContent=last?("Epoch "+last.epoch+"/"+total+" · batch "+last.i+"/"+last.n+(last.i===last.n?" · running validation…":"")):"Loading data and pretrained weights…";
+  }else if(s.status==="done"){$("phase").textContent="Finished in "+fmt(s.elapsed)}
+  else if(s.status==="error"){$("phase").textContent="Training stopped with an error. See the log."}
+  draw(bt);
+  $("log").textContent=(s.log.length?s.log.join("\n"):"waiting…");
+  $("log").scrollTop=1e9;
+  if(s.epochs.length){
+    const e=s.epochs[s.epochs.length-1];
+    $("res").classList.add("show");
+    $("rR1").textContent=e.rank1.toFixed(3);$("rMap").textContent=e.mAP.toFixed(3);$("rSec").textContent=e.secs+" s";
+    $("cLive").style.width=(e.mAP*100)+"%";$("vLive").textContent=e.mAP.toFixed(3);
+    if(s.full&&s.full.length){const m=Math.max(...s.full.map(r=>r.mAP));$("cFull").style.width=(m*100)+"%";$("vFull").textContent=m.toFixed(3)}
+  }
+}
+$("go").onclick=async()=>{
+  $("res").classList.remove("show");
+  await fetch("/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({epochs:+$("epochs").value,iters:+$("iters").value,max_ids:+$("ids").value})});
+  poll();
+};
+timer=setInterval(poll,700);poll();
+</script>
+</body>
+</html>

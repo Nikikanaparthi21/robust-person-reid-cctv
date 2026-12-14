@@ -48,6 +48,7 @@ p.add_argument("--max-ids", type=int, default=625, help="train identities to use
 p.add_argument("--max-frames", type=int, default=8, help="frames kept per tracklet (evenly spaced)")
 p.add_argument("--val-fraction", type=float, default=0.1)
 p.add_argument("--seed", type=int, default=255)
+p.add_argument("--progress", action="store_true", help="print one PROGRESS line per batch (used by the live web demo)")
 args = p.parse_args()
 
 import numpy as np  # noqa: E402
@@ -149,6 +150,8 @@ for epoch in range(1, args.epochs + 1):
         opt.step()
         sched.step()
         losses.append((loss.item(), ce.item(), tri.item()))
+        if args.progress:
+            print(f"PROGRESS {epoch} {len(losses)} {args.iters} {loss.item():.4f} {ce.item():.4f} {tri.item():.4f}", flush=True)
     mean_l = np.mean(losses, axis=0)
     r1, mAP = validate()
     secs = time.time() - t_start

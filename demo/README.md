@@ -49,3 +49,19 @@ time from the start of each video.
 
 Tested here with synthetic video and a stand-in detector/encoder (tracking, timestamps, cross-camera ranking, viewer).
 Not yet run with the real detector and OSNet on real footage.
+
+
+## Live training demo
+
+`live_train.py` serves a small local web page that runs a short fine-tuning
+job (default: 1 epoch, 40 batches, 150 identities) and shows progress, loss
+and validation rank-1 / mAP as they arrive. Standard library only; output goes
+to a temporary folder and never touches `models/`.
+
+```bash
+python demo/live_train.py --zip "/path/to/MARS/bbox_train.zip"
+# open http://127.0.0.1:8765 and press "Start training"
+```
+
+The numbers are validation scores on held-out MARS-train identities, not the
+100-identity test result. Use `--device cpu` or `cuda` if not on Apple silicon.
